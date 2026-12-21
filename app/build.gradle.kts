@@ -8,10 +8,10 @@ android {
     compileSdk = 34
     defaultConfig {
         applicationId = "ru.kirov.weather"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
     }
     // Ключ подписи приходит из секретов GitHub через переменные окружения
     signingConfigs {

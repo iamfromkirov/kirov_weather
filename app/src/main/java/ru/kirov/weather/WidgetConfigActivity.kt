@@ -19,7 +19,12 @@ class WidgetConfigActivity : Activity() {
             .setTitle("Населённый пункт")
             .setItems(CITIES.map { it.name }.toTypedArray()) { _, i ->
                 Store.prefs(this).edit().putString("widget_$id", CITIES[i].name).apply()
-                WeatherWidget.update(this, AppWidgetManager.getInstance(this), id)
+                val manager = AppWidgetManager.getInstance(this)
+                if (manager.getAppWidgetInfo(id)?.provider?.className == ClockWidget::class.java.name) {
+                    ClockWidget.update(this, manager, id)
+                } else {
+                    WeatherWidget.update(this, manager, id)
+                }
                 UpdateWorker.schedule(this)
                 UpdateWorker.once(this)
                 setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))

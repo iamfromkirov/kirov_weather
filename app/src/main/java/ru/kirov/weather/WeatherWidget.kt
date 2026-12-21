@@ -41,6 +41,7 @@ class WeatherWidget : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(c)
             manager.getAppWidgetIds(ComponentName(c, WeatherWidget::class.java))
                 .forEach { update(c, manager, it) }
+            ClockWidget.updateAll(c)
         }
     }
 }
