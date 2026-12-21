@@ -1,0 +1,45 @@
+package ru.kirov.weather
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.widget.RemoteViews
+
+class WeatherWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        ids.forEach { update(context, manager, it) }
+        UpdateWorker.schedule(context)
+        UpdateWorker.once(context)
+    }
+
+    override fun onDeleted(context: Context, ids: IntArray) {
+        val edit = Store.prefs(context).edit()
+        ids.forEach { edit.remove("widget_$it") }
+        edit.apply()
+    }
+
+    companion object {
+        fun update(c: Context, manager: AppWidgetManager, id: Int) {
+            val city = Store.prefs(c).getString("widget_$id", null) ?: return
+            val w = Store.load(c, city)
+            val views = RemoteViews(c.packageName, R.layout.widget)
+            views.setTextViewText(R.id.widget_name, city)
+            views.setTextViewText(R.id.widget_temp, w?.let { Parser.degrees(it.temp) } ?: "—")
+            val open = PendingIntent.getActivity(
+                c, 0, Intent(c, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            views.setOnClickPendingIntent(R.id.widget_root, open)
+            manager.updateAppWidget(id, views)
+        }
+
+        fun updateAll(c: Context) {
+            val manager = AppWidgetManager.getInstance(c)
+            manager.getAppWidgetIds(ComponentName(c, WeatherWidget::class.java))
+                .forEach { update(c, manager, it) }
+        }
+    }
+}
