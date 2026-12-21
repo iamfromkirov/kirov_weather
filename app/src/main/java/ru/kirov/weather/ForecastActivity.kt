@@ -7,7 +7,6 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import kotlinx.coroutines.*
 import java.text.SimpleDateFormat
@@ -92,9 +91,7 @@ class ForecastActivity : Activity() {
             val gust = if (p.gust.isEmpty()) "" else ", порывы до ${p.gust} м/с"
             set(R.id.wind, "Ветер: ${p.windSpeed} м/с ${p.windDir}$gust")
             set(R.id.rain_value, "${p.precipitationText} мм")
-            // Шкала 0..10 мм, max = 1000
-            row.findViewById<ProgressBar>(R.id.rain_bar).progress =
-                (p.precipitation * 100).roundToInt().coerceIn(0, 1000)
+            setRain(row.findViewById(R.id.rain_bar), p.precipitation)
             rows.addView(row)
             rowViews.add(row to p)
             style(row, p)
@@ -119,7 +116,7 @@ class ForecastActivity : Activity() {
         color(R.id.rain_value, 0xFF111111)
         row.findViewById<TextView>(R.id.temp)
             .setTextColor(if (past) gray else Parser.color(p.temp))
-        row.findViewById<ProgressBar>(R.id.rain_bar).progressTintList =
+        row.findViewById<View>(R.id.rain_bar).backgroundTintList =
             ColorStateList.valueOf(if (past) gray else 0xFF1E88E5.toInt())
     }
 
@@ -129,6 +126,14 @@ class ForecastActivity : Activity() {
     }
 
     private fun dayTitle(ms: Long) = utcFormat("d MMMM, EEEE").format(Date(ms))
+
+    /** Шкала 0..10 мм шириной 150dp; любое ненулевое значение — не уже 10dp */
+    private fun setRain(bar: View, mm: Double) {
+        val dp = if (mm <= 0.0) 0.0 else 10 + 140 * (mm.coerceAtMost(10.0) / 10)
+        bar.layoutParams = bar.layoutParams.apply {
+            width = (dp * resources.displayMetrics.density).roundToInt()
+        }
+    }
 
     private fun status(section: LinearLayout, text: String) {
         section.findViewById<TextView>(R.id.day_status).text = text

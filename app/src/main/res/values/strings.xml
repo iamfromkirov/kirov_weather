@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">Погода Кировской области</string>
+    <string name="app_name">ПОГОДА</string>
+    <string name="header">Погода Кировской области</string>
 </resources>

@@ -54,14 +54,17 @@
             android:textColor="#333333"
             android:textSize="14sp" />
 
-        <ProgressBar
-            android:id="@+id/rain_bar"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="130dp"
+        <FrameLayout
+            android:layout_width="150dp"
             android:layout_height="16dp"
-            android:max="1000"
-            android:progressDrawable="@drawable/rain_bar"
-            android:progressTint="#1E88E5" />
+            android:background="@drawable/rain_track">
+
+            <View
+                android:id="@+id/rain_bar"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/rain_fill" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/rain_value"
