@@ -3,6 +3,7 @@ package ru.kirov.weather
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
@@ -19,7 +20,7 @@ private const val CACHE_MS = 3 * 60 * 60 * 1000L
 
 class ForecastActivity : Activity() {
     private val scope = MainScope()
-    private val titles = listOf("Сегодня", "Завтра", "Третий день")
+    private val rowViews = mutableListOf<Pair<View, Point>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,9 +32,10 @@ class ForecastActivity : Activity() {
 
         val list = findViewById<LinearLayout>(R.id.list)
         // Три блока создаются сразу, чтобы порядок дней не менялся
-        val sections = titles.map { title ->
+        val sections = (0..2).map { page ->
             val section = layoutInflater.inflate(R.layout.day, list, false) as LinearLayout
-            section.findViewById<TextView>(R.id.day_title).text = title
+            section.findViewById<TextView>(R.id.day_title).text =
+                dayTitle(System.currentTimeMillis() + 3 * 3600_000L + page * 86400_000L)
             list.addView(section)
             section
         }
@@ -75,10 +77,10 @@ class ForecastActivity : Activity() {
 
     private fun show(section: LinearLayout, page: Int, points: List<Point>, note: String) {
         status(section, note)
-        val date = utcFormat("EEEE, d MMMM").format(Date(points.first().time * 1000))
-        section.findViewById<TextView>(R.id.day_title).text = "${titles[page]} · $date"
+        section.findViewById<TextView>(R.id.day_title).text = dayTitle(points.first().time * 1000)
 
         val rows = section.findViewById<LinearLayout>(R.id.rows)
+        rowViews.removeAll { it.first.parent === rows }
         rows.removeAllViews()
         points.forEach { p ->
             val row = layoutInflater.inflate(R.layout.hour, rows, false)
@@ -86,7 +88,6 @@ class ForecastActivity : Activity() {
 
             set(R.id.time, utcFormat("HH:mm").format(Date(p.time * 1000)))
             set(R.id.temp, Parser.degrees(p.temp))
-            row.findViewById<TextView>(R.id.temp).setTextColor(Parser.color(p.temp))
             set(R.id.condition, p.condition.replaceFirstChar { it.uppercase() })
             val gust = if (p.gust.isEmpty()) "" else ", порывы до ${p.gust} м/с"
             set(R.id.wind, "Ветер: ${p.windSpeed} м/с ${p.windDir}$gust")
@@ -95,8 +96,39 @@ class ForecastActivity : Activity() {
             row.findViewById<ProgressBar>(R.id.rain_bar).progress =
                 (p.precipitation * 100).roundToInt().coerceIn(0, 1000)
             rows.addView(row)
+            rowViews.add(row to p)
+            style(row, p)
         }
     }
+
+    /** Прошедшие интервалы серым, текущий — на голубом фоне */
+    private fun style(row: View, p: Point) {
+        val now = System.currentTimeMillis() / 1000 + p.offset * 3600L
+        val past = now >= p.time + 3 * 3600
+        val current = !past && now >= p.time
+        row.setBackgroundResource(if (current) R.drawable.card_now else R.drawable.card_bg)
+
+        val gray = 0xFF9A9A9A.toInt()
+        fun color(id: Int, normal: Long) {
+            row.findViewById<TextView>(id).setTextColor(if (past) gray else normal.toInt())
+        }
+        color(R.id.time, 0xFF111111)
+        color(R.id.condition, 0xFF333333)
+        color(R.id.wind, 0xFF333333)
+        color(R.id.rain_label, 0xFF333333)
+        color(R.id.rain_value, 0xFF111111)
+        row.findViewById<TextView>(R.id.temp)
+            .setTextColor(if (past) gray else Parser.color(p.temp))
+        row.findViewById<ProgressBar>(R.id.rain_bar).progressTintList =
+            ColorStateList.valueOf(if (past) gray else 0xFF1E88E5.toInt())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        rowViews.forEach { style(it.first, it.second) }
+    }
+
+    private fun dayTitle(ms: Long) = utcFormat("d MMMM, EEEE").format(Date(ms))
 
     private fun status(section: LinearLayout, text: String) {
         section.findViewById<TextView>(R.id.day_status).text = text

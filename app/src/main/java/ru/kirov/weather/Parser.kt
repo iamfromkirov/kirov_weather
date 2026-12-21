@@ -11,6 +11,7 @@ data class Weather(
     val windDir: String,
     val humidity: String,
     val geomagnetic: String,
+    val pressure: String,
     val time: Long = 0L
 )
 
@@ -49,6 +50,8 @@ object Parser {
             windDir = dir,
             humidity = item("Влажность")?.selectFirst(".item-value")?.text().orEmpty(),
             geomagnetic = item("Г/м")?.selectFirst(".item-value")?.text().orEmpty(),
+            pressure = item("Давление")?.selectFirst(".item-value pressure-value")
+                ?.attr("value").orEmpty(),
             time = time
         )
     }
