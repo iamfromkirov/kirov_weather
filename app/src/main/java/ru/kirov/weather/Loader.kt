@@ -18,18 +18,20 @@ private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/53
 
 object Loader {
     private val lock = Mutex()
+    private val webLimit = Semaphore(2)
 
     /** Обновляет все пункты; onCity вызывается по мере загрузки. Возвращает число успешных. */
     suspend fun refreshAll(c: Context, onCity: (City, Boolean) -> Unit = { _, _ -> }): Int =
         lock.withLock {
             val app = c.applicationContext
             val limit = Semaphore(3)
-            val webLimit = Mutex()
             coroutineScope {
                 CITIES.map { city ->
                     async(Dispatchers.Main) {
                         limit.withPermit {
-                            val w = load(app, city, webLimit)
+                            val w = fetch(app, city.url, "div.widget.now") {
+                                Parser.parse(it, System.currentTimeMillis())
+                            }
                             if (w != null) {
                                 Store.save(app, city.name, w)
                                 WeatherWidget.updateAll(app)
@@ -42,12 +44,20 @@ object Loader {
             }
         }
 
-    private suspend fun load(c: Context, city: City, webLimit: Mutex): Weather? = try {
-        val direct = withContext(Dispatchers.IO) { http(city.url) }
-        direct?.let { Parser.parse(it, System.currentTimeMillis()) }
+    suspend fun forecast(c: Context, city: City, page: Int): List<Point>? =
+        fetch(c.applicationContext, city.forecastUrl(page), "div.widget.widget-oneday") {
+            Parser.parseForecast(it)
+        }
+
+    private suspend fun <T : Any> fetch(
+        c: Context, url: String, selector: String, parse: (String) -> T?
+    ): T? = try {
+        val direct = withContext(Dispatchers.IO) { http(url) }
+        direct?.let(parse)
             // Сайт не отдал данные обычному запросу — открываем в скрытом WebView
-            ?: webLimit.withLock { web(c, city.url) }
-                ?.let { Parser.parse(it, System.currentTimeMillis()) }
+            ?: withContext(Dispatchers.Main) {
+                webLimit.withPermit { web(c, url, selector) }
+            }?.let(parse)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -70,7 +80,7 @@ object Loader {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private suspend fun web(c: Context, url: String): String? {
+    private suspend fun web(c: Context, url: String, selector: String): String? {
         val view = WebView(c)
         try {
             view.settings.javaScriptEnabled = true
@@ -83,7 +93,7 @@ object Loader {
                 delay(700)
                 val result = CompletableDeferred<String?>()
                 view.evaluateJavascript(
-                    "(function(){var e=document.querySelector('div.widget.now');return e?e.outerHTML:null})()"
+                    "(function(){var e=document.querySelector('$selector');return e?e.outerHTML:null})()"
                 ) { result.complete(it) }
                 val value = withTimeoutOrNull(2000) { result.await() }
                 if (value != null && value != "null") return JSONTokener(value).nextValue() as? String

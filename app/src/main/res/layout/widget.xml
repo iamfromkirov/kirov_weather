@@ -14,14 +14,14 @@
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:textColor="#FFFFFF"
+        android:textColor="#1E3A5F"
         android:textSize="11sp" />
 
     <TextView
         android:id="@+id/widget_temp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#FFFFFF"
+        android:textColor="#1E3A5F"
         android:textSize="21sp"
         android:textStyle="bold" />
 </LinearLayout>

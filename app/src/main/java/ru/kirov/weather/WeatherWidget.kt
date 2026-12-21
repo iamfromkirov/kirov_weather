@@ -28,6 +28,7 @@ class WeatherWidget : AppWidgetProvider() {
             val views = RemoteViews(c.packageName, R.layout.widget)
             views.setTextViewText(R.id.widget_name, city)
             views.setTextViewText(R.id.widget_temp, w?.let { Parser.degrees(it.temp) } ?: "—")
+            w?.let { views.setTextColor(R.id.widget_temp, Parser.color(it.temp)) }
             val open = PendingIntent.getActivity(
                 c, 0, Intent(c, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

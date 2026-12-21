@@ -14,6 +14,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".ForecastActivity" android:exported="false" />
+
         <activity
             android:name=".WidgetConfigActivity"
             android:exported="true"

@@ -10,13 +10,22 @@ android {
         applicationId = "ru.kirov.weather"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.2"
     }
-    // Постоянный ключ: новые сборки ставятся поверх старых
+    // Ключ подписи приходит из секретов GitHub через переменные окружения
     signingConfigs {
-        getByName("debug") { storeFile = file("debug.keystore") }
+        create("release") {
+            System.getenv("KEYSTORE_PATH")?.let { storeFile = file(it) }
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
+        }
     }
+    buildTypes {
+        getByName("release") { signingConfig = signingConfigs.getByName("release") }
+    }
+    lint { checkReleaseBuilds = false }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

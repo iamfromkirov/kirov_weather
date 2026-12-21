@@ -14,6 +14,18 @@ data class Weather(
     val time: Long = 0L
 )
 
+data class Point(
+    val time: Long,          // секунды, уже в местном поясе пункта
+    val offset: Int,
+    val temp: Int,
+    val condition: String,
+    val windSpeed: String,
+    val windDir: String,
+    val gust: String,
+    val precipitation: Double,
+    val precipitationText: String
+)
+
 /** Разбор блока «Сейчас» со страницы Gismeteo /now/ */
 object Parser {
     fun parse(html: String, time: Long = 0L): Weather? {
@@ -40,6 +52,56 @@ object Parser {
             time = time
         )
     }
+
+    /** Прогноз с интервалом 3 часа: страницы сегодня / завтра / 3-day */
+    fun parseForecast(html: String): List<Point>? {
+        val widget = Jsoup.parse(html).selectFirst("div.widget.widget-oneday") ?: return null
+        fun cells(row: String) = widget.select(".widget-row[data-row=$row] > .row-item")
+
+        val times = widget.select(".widget-row-datetime-time time-value")
+        val temps = widget.select(".widget-row[data-row=temperature-air] .value temperature-value")
+        val icons = cells("icon-tooltip")
+        val winds = cells("wind")
+        val rain = cells("precipitation-bars")
+
+        return times.mapIndexedNotNull { i, t ->
+            val stamp = t.attr("timestamp").toLongOrNull() ?: return@mapIndexedNotNull null
+            val temp = temps.getOrNull(i)?.attr("value")?.toIntOrNull()
+                ?: return@mapIndexedNotNull null
+            // Смещение пояса: местный час на странице минус час UTC
+            val localHour = t.text().substringBefore(':').trim().toIntOrNull()
+            val utcHour = ((stamp / 3600) % 24).toInt()
+            val offset = localHour?.let { (it - utcHour + 36) % 24 - 12 } ?: 3
+            val wind = winds.getOrNull(i)
+            val unit = rain.getOrNull(i)?.selectFirst(".item-unit")
+            val mm = unit?.attr("value")?.toDoubleOrNull()
+                ?: unit?.text()?.replace(',', '.')?.toDoubleOrNull() ?: 0.0
+
+            Point(
+                time = stamp + offset * 3600L,
+                offset = offset,
+                temp = temp,
+                condition = icons.getOrNull(i)?.attr("data-tooltip").orEmpty(),
+                windSpeed = wind?.selectFirst(".wind-speed speed-value")?.attr("value") ?: "0",
+                windDir = wind?.selectFirst(".wind-direction")?.text().orEmpty(),
+                gust = wind?.selectFirst(".wind-gust speed-value")?.attr("value").orEmpty(),
+                precipitation = mm,
+                precipitationText = unit?.text()?.trim() ?: "0"
+            )
+        }.ifEmpty { null }
+    }
+
+    fun color(v: Int): Int = when {
+        v <= -31 -> 0xFF0A1A66  // тёмно-синий
+        v <= -21 -> 0xFF1A37C9  // синий
+        v <= -11 -> 0xFF4F7DF9  // светло-синий
+        v <= -1 -> 0xFF1FA8E0   // голубой
+        v == 0 -> 0xFF2E9E44    // зелёный
+        v <= 10 -> 0xFFEC5F99   // розовый
+        v <= 20 -> 0xFFFF6257   // светло-красный
+        v <= 30 -> 0xFFD32020   // красный
+        else -> 0xFF8B0000      // тёмно-красный
+    }.toInt()
 
     fun degrees(v: Int): String = when {
         v > 0 -> "+$v°"
