@@ -90,7 +90,7 @@ class ForecastActivity : Activity() {
             set(R.id.condition, p.condition.replaceFirstChar { it.uppercase() })
             val gust = if (p.gust.isEmpty()) "" else ", порывы до ${p.gust} м/с"
             set(R.id.wind, "Ветер: ${p.windSpeed} м/с ${p.windDir}$gust")
-            set(R.id.rain_value, "${p.precipitationText} мм")
+            set(R.id.rain_value, "${mmText(p.precipitation)} мм")
             setRain(row.findViewById(R.id.rain_bar), p.precipitation)
             rows.addView(row)
             rowViews.add(row to p)
@@ -126,6 +126,13 @@ class ForecastActivity : Activity() {
     }
 
     private fun dayTitle(ms: Long) = utcFormat("d MMMM, EEEE").format(Date(ms))
+
+    /** Подпись строим из числа: текст внутри элемента страницы в WebView может быть пустым */
+    private fun mmText(mm: Double): String = when {
+        mm <= 0.0 -> "0"
+        mm < 0.1 -> "< 0,1"
+        else -> String.format(Locale("ru"), "%.1f", mm).removeSuffix(",0")
+    }
 
     /** Шкала 0..10 мм шириной 150dp; любое ненулевое значение — не уже 10dp */
     private fun setRain(bar: View, mm: Double) {
