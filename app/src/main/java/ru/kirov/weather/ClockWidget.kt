@@ -13,6 +13,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Build
+import android.view.View
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -79,6 +80,13 @@ class ClockWidget : AppWidgetProvider() {
             val views = RemoteViews(c.packageName, R.layout.widget_clock)
             views.setImageViewBitmap(R.id.clock_image, clockBitmap(c))
             views.setTextViewText(R.id.clock_city, city)
+            val icon = w?.let { WeatherIcons.bitmap(c, it.icon, 150, 110) }
+            if (icon != null) {
+                views.setImageViewBitmap(R.id.clock_icon, icon)
+                views.setViewVisibility(R.id.clock_icon, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.clock_icon, View.GONE)
+            }
             views.setTextViewText(R.id.clock_temp, w?.let { Parser.degrees(it.temp) } ?: "—")
 
             val alarm = PendingIntent.getActivity(

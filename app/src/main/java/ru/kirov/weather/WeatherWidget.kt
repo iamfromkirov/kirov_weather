@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 
 class WeatherWidget : AppWidgetProvider() {
@@ -29,6 +30,13 @@ class WeatherWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_name, city)
             views.setTextViewText(R.id.widget_temp, w?.let { Parser.degrees(it.temp) } ?: "—")
             w?.let { views.setTextColor(R.id.widget_temp, Parser.color(it.temp)) }
+            val icon = w?.let { WeatherIcons.bitmap(c, it.icon, 190, 150, 0xFF3A5578.toInt()) }
+            if (icon != null) {
+                views.setImageViewBitmap(R.id.widget_icon, icon)
+                views.setViewVisibility(R.id.widget_icon, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_icon, View.INVISIBLE)
+            }
             val open = PendingIntent.getActivity(
                 c, 0, Intent(c, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

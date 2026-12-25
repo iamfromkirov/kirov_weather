@@ -12,7 +12,8 @@ data class Weather(
     val humidity: String,
     val geomagnetic: String,
     val pressure: String,
-    val time: Long = 0L
+    val time: Long = 0L,
+    val icon: String = ""   // "верхний|нижний" слой значка, например "n_c3|s1"
 )
 
 data class Point(
@@ -30,7 +31,13 @@ data class Point(
 /** Разбор блока «Сейчас» со страницы Gismeteo /now/ */
 object Parser {
     fun parse(html: String, time: Long = 0L): Weather? {
-        val now = Jsoup.parse(html).selectFirst("div.widget.now") ?: return null
+        val doc = Jsoup.parse(html)
+        val now = doc.selectFirst("div.widget.now") ?: return null
+        // Значок — на вкладке «Сейчас» (<use href="#n_c3">, снизу — осадки)
+        val tab = doc.selectFirst(".weathertab.is-active") ?: doc.selectFirst(".weathertab")
+        fun layer(css: String) = tab?.selectFirst(css)?.attr("href")?.removePrefix("#").orEmpty()
+        val top = layer("svg.top-layer use")
+        val icon = if (top.isEmpty()) "" else top + "|" + layer("svg.bottom-layer use")
         val temp = now.selectFirst(".now-weather temperature-value")
             ?.attr("value")?.toIntOrNull() ?: return null
 
@@ -52,7 +59,8 @@ object Parser {
             geomagnetic = item("Г/м")?.selectFirst(".item-value")?.text().orEmpty(),
             pressure = item("Давление")?.selectFirst(".item-value pressure-value")
                 ?.attr("value").orEmpty(),
-            time = time
+            time = time,
+            icon = icon
         )
     }
 

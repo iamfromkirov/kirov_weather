@@ -93,7 +93,8 @@ object Loader {
                 delay(700)
                 val result = CompletableDeferred<String?>()
                 view.evaluateJavascript(
-                    "(function(){var e=document.querySelector('$selector');return e?e.outerHTML:null})()"
+                    "(function(){var e=document.querySelector('$selector');if(!e)return null;" +
+                        "var t=document.querySelector('.weathertab.is-active');return e.outerHTML+(t?t.outerHTML:'')})()"
                 ) { result.complete(it) }
                 val value = withTimeoutOrNull(2000) { result.await() }
                 if (value != null && value != "null") return JSONTokener(value).nextValue() as? String
