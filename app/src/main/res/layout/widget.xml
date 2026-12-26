@@ -2,44 +2,45 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_blue"
+    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingBottom="5dp"
-    android:paddingLeft="7dp"
-    android:paddingRight="5dp"
-    android:paddingTop="4dp">
-
-    <TextView
-        android:id="@+id/widget_temp"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:autoSizeMaxTextSize="30sp"
-        android:autoSizeMinTextSize="16sp"
-        android:autoSizeTextType="uniform"
-        android:gravity="start"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:textColor="#1E3A5F"
-        android:textStyle="bold" />
+    android:padding="4dp"
+    android:weightSum="100">
 
     <ImageView
         android:id="@+id/widget_icon"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginBottom="2dp"
-        android:layout_marginTop="2dp"
-        android:layout_weight="1"
+        android:layout_weight="46"
         android:contentDescription="Погода"
-        android:scaleType="fitStart" />
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/widget_temp"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="32"
+        android:autoSizeMaxTextSize="30sp"
+        android:autoSizeMinTextSize="12sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/widget_name"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="22"
+        android:autoSizeMaxTextSize="13sp"
+        android:autoSizeMinTextSize="8sp"
+        android:autoSizeTextType="uniform"
         android:ellipsize="end"
-        android:gravity="start"
+        android:gravity="center_horizontal|top"
         android:includeFontPadding="false"
         android:maxLines="1"
-        android:textColor="#1E3A5F"
-        android:textSize="12sp" />
+        android:textColor="#FFFFFF" />
 </LinearLayout>

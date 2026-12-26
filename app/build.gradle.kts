@@ -10,8 +10,8 @@ android {
         applicationId = "ru.kirov.weather"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.9"
+        versionCode = 11
+        versionName = "2.0"
     }
     // Ключ подписи приходит из секретов GitHub через переменные окружения
     signingConfigs {
